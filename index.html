@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BHYT replication lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical lab bench, calm and exact
+   IDEA: a reanalysis worksheet clipped to the paper it checks
+   PICTURE: the meditation map, 51 words placed by edit distance, coloured by cluster
+   COLOUR and TYPE: white, ink, deep teal accent; Caslon titles, Inter body
+   LAYOUT: controls strip, map plus checks, then tables, matrix, sweep, notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8ecec);--mut:light-dark(#5b6168,#9aa4a6);--rule:light-dark(#dfe3e6,#263134);--soft:light-dark(#f3f6f6,#132024);--acc:light-dark(#0b5d63,#5fb8be);--ok:light-dark(#1f6f3a,#6fcf8f);--bad:light-dark(#9b2c1f,#f08a7a);
+--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#7a5af5,#9a80ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Libre Caslon Text',Georgia,serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.4vw,46px)}h2{font-size:26px;margin-top:.2em}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.lede{max-width:70ch;color:var(--mut);margin:0}
+.small{font-size:13px;color:var(--mut)}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;background:var(--soft);border-block:1px solid var(--rule);padding:20px max(5vw,16px)}
+.ctrl fieldset{border:0;padding:0;margin:0;display:grid;gap:8px;align-content:start}
+.ctrl legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--acc)}
+label{font-size:14px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+label.chk{justify-content:flex-start}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px}
+input[type=number]{width:90px;padding:6px 8px;text-align:right}select{padding:6px 8px;max-width:200px}
+input[type=range]{width:120px;accent-color:var(--acc)}input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+button{min-height:44px;padding:0 16px;cursor:pointer;font-weight:500}button.go{background:var(--acc);color:light-dark(#fff,#0d1416);border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+textarea{width:100%;min-height:170px;padding:10px;font:13px/1.45 ui-monospace,Menlo,monospace}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:1fr}}
+.fig{position:relative;min-height:420px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig.sq{min-height:0;aspect-ratio:1;max-width:520px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:6px 0 10px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.checks li{border-top:1px solid var(--rule);padding-top:10px;display:grid;grid-template-columns:28px 1fr;gap:4px 8px}
+.checks b{font-weight:600}.mark{font-weight:700;font-size:18px;line-height:1.2}.pass{color:var(--ok)}.fail{color:var(--bad)}.na{color:var(--mut)}
+.score{font-family:'Libre Caslon Text',Georgia,serif;font-size:clamp(34px,5vw,52px);line-height:1}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}thead th{font-weight:600;border-bottom:2px solid var(--ink)}
+td .p{color:var(--mut);font-size:12px;margin-left:4px}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;opacity:0;transition:opacity .1s;z-index:9;max-width:260px}
+details{border-top:1px solid var(--rule);padding:10px 0}summary{cursor:pointer;font-weight:600;min-height:32px}
+.busy{opacity:.5;pointer-events:none}
+code{overflow-wrap:anywhere;font-size:14px}
+</style></head><body>
+<header class="band">
+<h1>Can the BHYT meditation clusters be reproduced?</h1>
+<p class="lede">A reanalysis bench for Mikhaylets et al., <i>Scientific Reports</i> (2026) 16:23560, doi:10.1038/s41598-026-45893-4. It reruns the published second half of the pipeline (letter words, weighted Levenshtein distance with the Fig. 4C weights, MDS, PCA, two-step k-means, silhouette) and lets you alter the words, the weights and the clustering choices to see whether the paper's findings hold.</p>
+</header>
+<section class="ctrl" id="ctrl" aria-label="Experiment settings">
+<fieldset><legend>Corpus</legend>
+<label>Source <select id="src"><option value="pub">Published words, Suppl. Table 4</option><option value="syn">Synthetic, calibrated to Fig. 6A</option><option value="paste">Words in editor below</option></select></label>
+<label>Synthetic seed <input type="number" id="dseed" value="42"></label>
+<p class="small" style="margin:0">The published 51 words are built in. Edit them in the corpus editor to try your own versions.</p>
+</fieldset>
+<fieldset><legend>Perturb the words</legend>
+<label>Substitute letters <span><input type="range" id="sub" min="0" max="0.5" step="0.01" value="0"> <output id="subv">0%</output></span></label>
+<label>Delete letters <span><input type="range" id="del" min="0" max="0.5" step="0.01" value="0"> <output id="delv">0%</output></span></label>
+<label class="chk"><input type="checkbox" id="mergeGH"> Merge background letters G and H</label>
+<label class="chk"><input type="checkbox" id="dropMinor"> Drop G and H entirely</label>
+<label class="chk"><input type="checkbox" id="shuffle"> Shuffle letter order in each word</label>
+<label>Perturbation seed <input type="number" id="pseed" value="7"></label>
+</fieldset>
+<fieldset><legend>Distance weights</legend>
+<label>Weights <select id="wmode"><option value="pub">Published, Fig. 4C</option><option value="uniform">Uniform (plain edit distance)</option></select></label>
+<label>Weight noise <span><input type="range" id="wnoise" min="0" max="0.5" step="0.01" value="0"> <output id="wnoisev">0%</output></span></label>
+</fieldset>
+<fieldset><legend>Clustering</legend>
+<label>Major clusters k <input type="number" id="k1" value="2" min="2" max="5"></label>
+<label>Subclusters <select id="subk"><option value="fixed">Published (2 and 4)</option><option value="auto">Best silhouette, 2 to 5</option></select></label>
+<label>Subcluster space <select id="reembed"><option value="0">Reuse embedding</option><option value="1">Re-embed each major</option></select></label>
+<label>PCA dimensions <input type="number" id="dims" value="10" min="2" max="40"></label>
+<label>k-means restarts <input type="number" id="ninit" value="1000" min="10" max="2000"></label>
+<label>k-means seed <input type="number" id="kseed" value="1"></label>
+<div class="row"><button class="go" id="runb">Run analysis</button></div>
+</fieldset>
+</section>
+<main>
+<section class="band main">
+<div>
+<h2>Meditation map</h2>
+<p class="small" style="margin:0">Each point is one meditation word, placed on the first two embedding axes. Colour shows the cluster found in this run; shape shows practitioner experience. Hover for the word.</p>
+<div class="leg" id="leg"></div>
+<div class="fig" id="mapfig"><svg id="map" role="img" aria-label="Scatter of meditation words by cluster"></svg></div>
+<p class="small" id="runinfo"></p>
+</div>
+<div>
+<h2>Comparability checks</h2>
+<div class="row" style="align-items:baseline;gap:14px;margin-bottom:8px"><span class="score" id="score">–</span><span class="small" id="scorenote"></span></div>
+<ul class="checks" id="checks"></ul>
+</div>
+</section>
+
+<section class="band">
+<h2>Clusters found against Fig. 6A</h2>
+<p class="small">Each cell gives this run's value, then the published value in grey. Found clusters are relabelled to best match the reference labels when the corpus carries them; otherwise they follow the paper's ordering (major cluster 1 first, longer words first).</p>
+<div class="scroll"><table id="ctab"></table></div>
+</section>
+
+<section class="band two">
+<div>
+<h2>Distance matrix</h2>
+<p class="small">Weighted Levenshtein distances, rows and columns sorted by found cluster. Darker means more distant.</p>
+<div class="fig sq"><canvas id="heat" aria-label="Distance matrix heatmap"></canvas></div>
+</div>
+<div>
+<h2>Robustness sweep</h2>
+<p class="small">Repeat the whole pipeline while one perturbation grows, with fresh random draws at every repeat. Agreement is the adjusted Rand index between each perturbed run and the unperturbed run (1 means identical partitions, 0 means chance).</p>
+<div class="row">
+<label>Sweep <select id="sweepvar"><option value="sub">Letter substitution</option><option value="del">Letter deletion</option><option value="wnoise">Weight noise</option><option value="seed">k-means seed only</option></select></label>
+<label>Repeats <input type="number" id="reps" value="8" min="2" max="40"></label>
+<button id="sweepb">Run sweep</button></div>
+<div class="leg" id="sweepleg"></div>
+<div class="fig" id="sweepfig" style="min-height:260px"><svg id="sweep" role="img" aria-label="Robustness sweep"></svg></div>
+<div class="fig" id="sweepfig2" style="min-height:200px"><svg id="sweep2" role="img" aria-label="Major-split silhouette across sweep"></svg></div>
+<p class="small" id="sweepnote">Not run yet.</p>
+</div>
+</section>
+
+<section class="band">
+<h2>Corpus editor</h2>
+<p class="small">One meditation per line: <code>id, word, experience, published cluster</code>. Experience is Expert, Advanced or Standard; the cluster number (1 to 6) is optional and enables recovery scores. Adjacent repeated letters are collapsed, as in the paper. Switch the source to "Words in editor" and run.</p>
+<textarea id="corpus" spellcheck="false" aria-label="Corpus"></textarea>
+<div class="row" style="margin-top:8px"><button id="loadpub">Fill editor with published words</button><button id="loadsyn">Fill editor with synthetic corpus</button><button id="copyb">Copy corpus</button><span class="small" id="copymsg"></span></div>
+</section>
+
+<section class="band">
+<h2>What this bench can and cannot reproduce</h2>
+<details open><summary>Reproduced from the published text</summary>
+<p>The letter alphabet A to H, the collapse of repeated letters, the weighted Levenshtein costs (substitution equals the Fig. 4C centroid distance; insertion or deletion equals the row average, which this page recomputes and matches the published "Avg" row to one decimal), the embedding of the distance matrix, the reduction to 10 components, k-means with k-means++ seeding and many restarts, the two-step split into 2 major and 6 final clusters, silhouette scores computed on the Levenshtein matrix, and permutation tests of expert against other meditations.</p></details>
+<details><summary>Departures and assumptions</summary>
+<p>The paper used scikit-learn's metric MDS (SMACOF) into 51 dimensions followed by PCA. This page uses classical (Torgerson) MDS, whose leading axes are already principal components; on the synthetic corpus the first 10 axes keep about 85% of the positive variance, near the 86% the paper reports. The paper does not say whether the second k-means pass reused the embedding or re-embedded each major cluster, so both are offered. The paper's restarts setting is 1000; the default here is lower for speed and can be raised.</p></details>
+<details><summary>Synthetic corpus</summary>
+<p>The published words come from Supplementary Table 4 of the article's supplementary PDF, with cluster numbers taken from the table's grouping; recomputing Fig. 6A from them gives every published value. The synthetic option draws a corpus with the published cluster sizes (5, 11, 6, 7, 9, 13), letter counts drawn around the Fig. 6A cluster means, the D before F ordering of cluster 4 and its reverse in cluster 5, and the expert and advanced counts implied by Fig. 6A (15 expert, 15 advanced, 21 standard). A run on this corpus tests whether the pipeline can recover structure of the published kind. It cannot confirm the paper's result, since the generator builds the expertise link in.</p></details>
+<details><summary>Out of reach without raw EEG</summary>
+<p>The first half of the analysis (preprocessing, 341 spectral and synchrony features, the state-detecting algorithm, the 519 stages and their clustering into letters) needs the recordings. The data availability statement offers raw data on reasonable request to the corresponding author. Note also that the Discussion gives 541 stages where the Methods give 519.</p></details>
+</section>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+// ---- core pipeline (shared by page and node tests) ----
+const LET='ABCDEFGH';
+const WPUB=[[0,15.9,12.0,12.4,16.6,14.7,9.6,12.8],[15.9,0,14.3,12.3,9.3,10.2,9.6,7.9],[12.0,14.3,0,17.2,18.5,10.1,10.7,13.5],[12.4,12.3,17.2,0,9.9,15.7,9.9,9.9],[16.6,9.3,18.5,9.9,0,13.6,11.9,9.4],[14.7,10.2,10.1,15.7,13.6,0,9.3,9.2],[9.6,9.6,10.7,9.9,11.9,9.3,0,4.0],[12.8,7.9,13.5,9.9,9.4,9.2,4.0,0]];
+const AVGPUB=[13.4,11.4,13.8,12.5,12.7,11.8,9.3,9.5];
+// Fig 6A: per meditation cluster
+const PUB=[
+ {n:5, len:12.4,maj:9.4,min:3.0,pexp:80,padv:100,uniq:4.6,L:[0.8,0.4,1.4,1.8,2.0,3.0,1.4,1.6]},
+ {n:11,len:9.9, maj:6.1,min:3.8,pexp:45,padv:82, uniq:3.3,L:[0.6,0.1,1.8,0.3,2.5,0.8,1.8,2.0]},
+ {n:6, len:8.5, maj:2.3,min:6.2,pexp:0, padv:50, uniq:1.5,L:[0.5,1.3,0.0,0.2,0.2,0.2,2.8,3.3]},
+ {n:7, len:7.4, maj:4.1,min:3.3,pexp:0, padv:43, uniq:2.9,L:[0.6,0.4,0.0,1.0,0.3,1.9,1.1,2.1]},
+ {n:9, len:7.3, maj:3.6,min:3.8,pexp:56,padv:89, uniq:2.8,L:[0.2,0.1,0.4,1.1,0.3,1.3,1.3,2.4]},
+ {n:13,len:5.2, maj:2.3,min:2.8,pexp:8, padv:15, uniq:2.2,L:[0.4,0.7,0.2,0.4,0.1,0.5,1.2,1.6]}];
+const NEXP=[4,5,0,0,5,1], NADV=[5,9,3,3,8,2];
+
+function rngOf(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function poisson(m,r){const L=Math.exp(-m);let k=0,p=1;do{k++;p*=r()}while(p>L);return k-1}
+function collapse(w){let o='';for(const c of w)if(c!==o[o.length-1])o+=c;return o}
+const isMaj=c=>'ABCDEF'.includes(c);
+
+function synth(seed){
+  const r=rngOf(seed),out=[];let id=0;
+  PUB.forEach((c,ci)=>{for(let i=0;i<c.n;i++){
+    const cnt=c.L.map(m=>poisson(m*1.12,r));if(cnt.reduce((a,b)=>a+b,0)===0)cnt[7]=1;
+    let seq=[],last=-1;
+    while(cnt.some(v=>v>0)){
+      let opts=cnt.map((v,j)=>v>0&&j!==last?v:0),tot=opts.reduce((a,b)=>a+b,0);
+      if(!tot){opts=cnt.slice();tot=opts.reduce((a,b)=>a+b,0)}
+      let u=r()*tot,j=0;while(u>=opts[j]){u-=opts[j];j++}
+      seq.push(LET[j]);cnt[j]--;last=j}
+    if(ci===3||ci===4){const first=ci===3?'D':'F',second=ci===3?'F':'D';
+      const pos=seq.map((c,k)=>c==='D'||c==='F'?k:-1).filter(k=>k>=0);
+      const nf=seq.filter(c=>c===first).length;pos.forEach((k,q)=>seq[k]=q<nf?first:second)}
+    const exp=i<NEXP[ci]?'Expert':i<NADV[ci]?'Advanced':'Standard';
+    id++;out.push({id:'Syn'+String(id).padStart(2,'0'),word:collapse(seq.join('')),exp,ref:ci+1})}});
+  return out}
+
+function parseCorpus(txt){
+  const rows=[];for(const raw of txt.split(/\r?\n/)){const l=raw.trim();if(!l||l.startsWith('#'))continue;
+    const f=l.split(/[,;\t]/).map(s=>s.trim());let id,word,exp='',ref='';
+    if(f.length===1){word=f[0];id='M'+(rows.length+1)}else{[id,word,exp='',ref='']=f}
+    word=(word||'').toUpperCase().replace(/[^A-H]/g,'');if(!word)continue;
+    const e=/^e/i.test(exp)?'Expert':/^a/i.test(exp)?'Advanced':/^s/i.test(exp)?'Standard':'';
+    rows.push({id,word:collapse(word),exp:e,ref:ref&&!isNaN(+ref)?+ref:null})}
+  return rows}
+
+function perturb(rows,o,seed){
+  const r=rngOf(seed);
+  return rows.map(m=>{let w=[...m.word];
+    if(o.mergeGH)w=w.map(c=>c==='H'?'G':c);
+    if(o.dropMinor){w=w.filter(isMaj);if(!w.length)w=['G']}
+    if(o.sub>0)w=w.map(c=>{if(r()<o.sub){let n;do{n=LET[Math.floor(r()*8)]}while(n===c);return n}return c});
+    if(o.del>0){const k=w.filter(()=>r()>=o.del);w=k.length?k:[w[0]]}
+    if(o.shuffle)for(let i=w.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[w[i],w[j]]=[w[j],w[i]]}
+    return {...m,word:collapse(w.join(''))}})}
+
+function weights(mode,noise,seed){
+  let W=WPUB.map(r=>r.slice());
+  if(mode==='uniform')W=W.map((r,i)=>r.map((v,j)=>i===j?0:1));
+  if(noise>0){const r=rngOf(seed);for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const f=1+(2*r()-1)*noise;W[i][j]*=f;W[j][i]=W[i][j]}}
+  const A=W.map((r,i)=>r.reduce((s,v,j)=>j===i?s:s+v,0)/7);
+  return {W,A}}
+
+function lev(a,b,W,A){
+  const ia=[...a].map(c=>LET.indexOf(c)),ib=[...b].map(c=>LET.indexOf(c)),m=ib.length;
+  let prev=new Float64Array(m+1),cur=new Float64Array(m+1);
+  for(let j=1;j<=m;j++)prev[j]=prev[j-1]+A[ib[j-1]];
+  for(let i=1;i<=ia.length;i++){cur[0]=prev[0]+A[ia[i-1]];
+    for(let j=1;j<=m;j++){const x=ia[i-1],y=ib[j-1];
+      cur[j]=Math.min(prev[j]+A[x],cur[j-1]+A[y],prev[j-1]+(x===y?0:W[x][y]))}
+    [prev,cur]=[cur,prev]}
+  return prev[m]}
+
+function distMatrix(rows,W,A){const n=rows.length,D=[...Array(n)].map(()=>new Float64Array(n));
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)D[i][j]=D[j][i]=lev(rows[i].word,rows[j].word,W,A);return D}
+
+function jacobi(S){const n=S.length,a=S.map(r=>Float64Array.from(r)),v=[...Array(n)].map((_,i)=>{const r=new Float64Array(n);r[i]=1;return r});
+  for(let sw=0;sw<80;sw++){let off=0;for(let p=0;p<n;p++)for(let q=p+1;q<n;q++)off+=a[p][q]*a[p][q];if(off<1e-18)break;
+    for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){const apq=a[p][q];if(Math.abs(apq)<1e-15)continue;
+      const th=(a[q][q]-a[p][p])/(2*apq),t=(th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+      for(let k=0;k<n;k++){const x=a[k][p],y=a[k][q];a[k][p]=c*x-s*y;a[k][q]=s*x+c*y}
+      for(let k=0;k<n;k++){const x=a[p][k],y=a[q][k];a[p][k]=c*x-s*y;a[q][k]=s*x+c*y}
+      for(let k=0;k<n;k++){const x=v[k][p],y=v[k][q];v[k][p]=c*x-s*y;v[k][q]=s*x+c*y}}}
+  const idx=[...Array(n).keys()].sort((i,j)=>a[j][j]-a[i][i]);
+  return {vals:idx.map(i=>a[i][i]),vecs:idx.map(i=>v.map(r=>r[i]))}}
+
+// classical (Torgerson) MDS; returns coords (n x dims) and share of positive variance kept
+function embed(D,dims){const n=D.length,D2=D.map(r=>Array.from(r,x=>x*x));
+  const rm=D2.map(r=>r.reduce((a,b)=>a+b,0)/n),gm=rm.reduce((a,b)=>a+b,0)/n;
+  const B=D2.map((r,i)=>r.map((x,j)=>-0.5*(x-rm[i]-rm[j]+gm)));
+  const {vals,vecs}=jacobi(B),pos=vals.filter(x=>x>1e-9),k=Math.min(dims,pos.length);
+  const X=[...Array(n)].map((_,i)=>Array.from({length:k},(_,d)=>vecs[d][i]*Math.sqrt(vals[d])));
+  const tot=pos.reduce((a,b)=>a+b,0);return {X,expl:tot?pos.slice(0,k).reduce((a,b)=>a+b,0)/tot:1}}
+
+function kmeans(X,k,nInit,r){const n=X.length,d=X[0].length,d2=(a,b)=>{let s=0;for(let i=0;i<d;i++){const t=a[i]-b[i];s+=t*t}return s};
+  if(k>=n)return X.map((_,i)=>i);let best=null,bi=Infinity;
+  for(let it=0;it<nInit;it++){const C=[X[Math.floor(r()*n)].slice()];
+    while(C.length<k){const w=X.map(x=>Math.min(...C.map(c=>d2(x,c)))),t=w.reduce((a,b)=>a+b,0);let u=r()*t,j=0;while(j<n-1&&u>=w[j]){u-=w[j];j++}C.push(X[j].slice())}
+    let lab=new Array(n).fill(-1);
+    for(let s=0;s<100;s++){let ch=false;
+      for(let i=0;i<n;i++){let bj=0,bd=Infinity;for(let j=0;j<k;j++){const v=d2(X[i],C[j]);if(v<bd){bd=v;bj=j}}if(lab[i]!==bj){lab[i]=bj;ch=true}}
+      if(!ch)break;
+      for(let j=0;j<k;j++){const m=X.filter((_,i)=>lab[i]===j);if(!m.length){C[j]=X[Math.floor(r()*n)].slice();continue}for(let q=0;q<d;q++)C[j][q]=m.reduce((a,x)=>a+x[q],0)/m.length}}
+    const inert=X.reduce((a,x,i)=>a+d2(x,C[lab[i]]),0);if(inert<bi-1e-12){bi=inert;best=lab.slice()}}
+  return best}
+
+function silhouette(D,lab,idx){idx=idx||lab.map((_,i)=>i);const ks=[...new Set(idx.map(i=>lab[i]))];if(ks.length<2)return NaN;let s=0;
+  for(const i of idx){const by={};for(const j of idx){if(j===i)continue;(by[lab[j]]=by[lab[j]]||[]).push(D[i][j])}
+    const own=by[lab[i]];if(!own){continue}const a=own.reduce((x,y)=>x+y,0)/own.length;
+    let b=Infinity;for(const k of ks)if(k!==lab[i]&&by[k])b=Math.min(b,by[k].reduce((x,y)=>x+y,0)/by[k].length);
+    s+=Math.max(a,b)>0?(b-a)/Math.max(a,b):0}
+  return s/idx.length}
+
+function ari(x,y){const n=x.length,c2=v=>v*(v-1)/2,t={},a={},b={};
+  for(let i=0;i<n;i++){const k=x[i]+'|'+y[i];t[k]=(t[k]||0)+1;a[x[i]]=(a[x[i]]||0)+1;b[y[i]]=(b[y[i]]||0)+1}
+  const s=Object.values(t).reduce((p,v)=>p+c2(v),0),sa=Object.values(a).reduce((p,v)=>p+c2(v),0),sb=Object.values(b).reduce((p,v)=>p+c2(v),0),e=sa*sb/c2(n),mx=(sa+sb)/2;
+  return mx===e?1:(s-e)/(mx-e)}
+
+function permT(a,b,r,N=4000){const mean=v=>v.reduce((p,q)=>p+q,0)/v.length;if(a.length<2||b.length<2)return {diff:NaN,p:NaN};
+  const obs=mean(a)-mean(b),all=a.concat(b),na=a.length;let c=0;
+  for(let k=0;k<N;k++){for(let i=all.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[all[i],all[j]]=[all[j],all[i]]}
+    if(Math.abs(mean(all.slice(0,na))-mean(all.slice(na)))>=Math.abs(obs)-1e-12)c++}
+  return {diff:obs,p:(c+1)/(N+1)}}
+
+function wordStats(w){const L=LET.split('').map(c=>[...w].filter(x=>x===c).length),maj=L.slice(0,6).reduce((a,b)=>a+b,0);
+  return {len:w.length,maj,min:w.length-maj,pmaj:maj/w.length*100,uniq:L.slice(0,6).filter(v=>v>0).length,L}}
+
+// full two-step pipeline
+function run(rows,o){
+  const {W,A}=weights(o.wmode,o.wnoise,o.seed+7);
+  const D=distMatrix(rows,W,A),{X,expl}=embed(D,o.dims),r=rngOf(o.seed);
+  let maj=kmeans(X,o.k1,o.nInit,r);
+  const st=rows.map(m=>wordStats(m.word));
+  const meanMaj=j=>{const v=st.filter((_,i)=>maj[i]===j);return v.reduce((a,s)=>a+s.maj,0)/(v.length||1)};
+  const order=[...Array(o.k1).keys()].sort((p,q)=>meanMaj(q)-meanMaj(p));maj=maj.map(j=>order.indexOf(j));
+  const silMaj=silhouette(D,maj);const subSil=[];let lab=new Array(rows.length).fill(0),next=0;
+  for(let m=0;m<o.k1;m++){const idx=maj.map((v,i)=>v===m?i:-1).filter(i=>i>=0);
+    let k=o.subFixed&&o.k1===2?[2,4][m]:null;
+    let Xs;if(o.reembed){Xs=embed(idx.map(i=>idx.map(j=>D[i][j])),o.dims).X}else Xs=idx.map(i=>X[i]);
+    let sub;
+    if(!k){let bs=-2;for(let kk=2;kk<=Math.min(5,idx.length-1);kk++){const s0=kmeans(Xs,kk,Math.max(20,o.nInit>>2),r),lf=new Array(rows.length);idx.forEach((i,q)=>lf[i]=s0[q]);const s=silhouette(D,lf,idx);if(s>bs){bs=s;sub=s0;k=kk}}
+      if(!sub){sub=idx.map(()=>0);k=1}}
+    else sub=kmeans(Xs,Math.min(k,idx.length),o.nInit,r);
+    const lf=new Array(rows.length);idx.forEach((i,q)=>lf[i]=sub[q]);subSil.push(k>1?silhouette(D,lf,idx):NaN);
+    const ks=[...new Set(sub)],ml=s=>{const v=idx.filter((_,q)=>sub[q]===s);return v.reduce((a,i)=>a+st[i].len,0)/v.length};
+    ks.sort((p,q)=>ml(q)-ml(p)).forEach(s=>{idx.forEach((i,q)=>{if(sub[q]===s)lab[i]=next});next++})}
+  return {D,X,expl,maj,lab,silMaj,subSil,st,W,A,nClust:next}}
+
+// best one-to-one relabelling of found clusters onto reference labels (1-based ref)
+function matchTo(lab,ref){const ks=[...new Set(lab)].sort((a,b)=>a-b),rs=[...new Set(ref)].sort((a,b)=>a-b);
+  const ov=(k,r)=>lab.filter((v,i)=>v===k&&ref[i]===r).length;let best=null,bs=-1;
+  if(ks.length<=7&&rs.length<=7){const perm=(arr,l)=>l===0?[[]]:arr.flatMap((x,i)=>perm(arr.filter((_,j)=>j!==i),l-1).map(p=>[x,...p]));
+    const take=Math.min(ks.length,rs.length);
+    for(const p of perm(rs,take)){const s=p.reduce((a,r,i)=>a+ov(ks[i],r),0);if(s>bs){bs=s;best=p}}}
+  const map={};ks.forEach((k,i)=>map[k]=best&&best[i]!=null?best[i]-1:100+k);return map}
+
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const COL=k=>k<7?`var(--c${k+1})`:'var(--mut)';
+const fp=p=>!isFinite(p)?'–':p<0.001?'<0.001':p.toFixed(3);
+const f1=x=>isFinite(x)?x.toFixed(1):'–',f2=x=>isFinite(x)?x.toFixed(2):'–';
+const mean=v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:NaN;
+let state=null;
+const SUPP4="Subj04_med1, DFEFDCEGHGAHF, Expert, 1\nSubj04_med2, FEFHDGCGFEFC, Expert, 1\nSubj06_med1, GDEFDHGEFHFDFH, Expert, 1\nSubj16_med2, BFBEDGHFCAC, Advanced, 1\nSubj26_med1, ADEADCEFEFCH, Expert, 1\nSubj02_med1, FHECEHCEG, Standard, 2\nSubj03_med3, HEHCFHEDA, Expert, 2\nSubj04_med3, EGACACEF, Expert, 2\nSubj05_med1, DGDECGEGHC, Standard, 2\nSubj17_med1, FHGHCGHCEHG, Advanced, 2\nSubj17_med2, AEHCEGAHGHG, Advanced, 2\nSubj21_med1, CGHGCEFE, Expert, 2\nSubj21_med2, CHGHCGEGE, Expert, 2\nSubj21_med3, CEHCGEGECEGE, Expert, 2\nSubj29_med1, BFEHECECH, Advanced, 2\nSubj31_med1, EFHFHFAHCAEGE, Advanced, 2\nSubj13_med2, BHBHBGAGHGB, Standard, 3\nSubj18_med1, HAHGHGH, Standard, 3\nSubj25_med1, HEHGHGH, Standard, 3\nSubj28_med1, AHGHGHBGBG, Advanced, 3\nSubj28_med2, GBHBGHG, Advanced, 3\nSubj34_med1, GFHDHGHGH, Advanced, 3\nSubj01_med1, EDGHFHF, Standard, 4\nSubj07_med1, FHGAGEHF, Advanced, 4\nSubj07_med2, FGHDAHF, Advanced, 4\nSubj11_med1, BDGAHGF, Standard, 4\nSubj16_med1, FHDHDF, Advanced, 4\nSubj23_med1, BHGHBHFH, Standard, 4\nSubj24_med1, AFGHDHFDF, Standard, 4\nSubj03_med1, FHCGHDH, Expert, 5\nSubj03_med2, CGHGEHD, Expert, 5\nSubj12_med1, HFHFHD, Advanced, 5\nSubj14_med1, HGFGHCH, Standard, 5\nSubj20_med1, CBFHFGDAD, Expert, 5\nSubj29_med2, HGFGFHEH, Advanced, 5\nSubj34_med2, ADHFHDG, Advanced, 5\nSubj35_med1, FDGHFHEG, Expert, 5\nSubj36_med1, HGHFDHD, Expert, 5\nSubj08_med1, CGHF, Standard, 6\nSubj09_med1, FDHBHA, Standard, 6\nSubj10_med1, DBGBGFA, Standard, 6\nSubj13_med1, BHGHGFG, Standard, 6\nSubj13_med3, BHAH, Standard, 6\nSubj15_med1, BHGH, Standard, 6\nSubj19_med1, DFE, Standard, 6\nSubj22_med1, BGHGH, Standard, 6\nSubj27_med1, DHGHGF, Standard, 6\nSubj29_med3, DGHCHF, Advanced, 6\nSubj30_med1, BAHGH, Expert, 6\nSubj32_med1, BHGHG, Standard, 6\nSubj33_med1, CHAGH, Standard, 6";
+
+function opts(){return{sub:+$('sub').value,del:+$('del').value,mergeGH:$('mergeGH').checked,dropMinor:$('dropMinor').checked,shuffle:$('shuffle').checked,
+  wmode:$('wmode').value,wnoise:+$('wnoise').value,k1:Math.max(2,Math.min(5,+$('k1').value||2)),subFixed:$('subk').value==='fixed',reembed:$('reembed').value==='1',
+  dims:Math.max(2,+$('dims').value||10),nInit:Math.max(10,+$('ninit').value||300),seed:+$('kseed').value||1,pseed:+$('pseed').value||7}}
+function corpus(){const s=$('src').value;if(s==='syn')return synth(+$('dseed').value||42);if(s==='pub')return parseCorpus(SUPP4);return parseCorpus($('corpus').value)}
+function toText(rows){return '# id, word, experience, published cluster\n'+rows.map(r=>[r.id,r.word,r.exp,r.ref??''].join(', ')).join('\n')}
+
+function analyse(rows,o){
+  const P=perturb(rows,o,o.pseed),res=run(P,o),ref=rows.map(r=>r.ref),hasRef=ref.every(x=>x!=null);
+  let lab=res.lab.slice();
+  if(hasRef){const m=matchTo(res.lab,ref);lab=res.lab.map(k=>m[k])}
+  return {rows:P,orig:rows,res,lab,hasRef,ref,o}}
+
+function checks(A){
+  const {rows,res,lab,hasRef,ref}=A,out=[],st=res.st,r=rngOf(99),n=rows.length;
+  const add=(name,val,pub,ok)=>out.push({name,val,pub,ok});
+  const sz=[...Array(A.o.k1)].map((_,m)=>res.maj.filter(v=>v===m).length);
+  add('Major split sizes',sz.join(' / '),'16 / 35',A.o.k1===2?Math.abs(sz[0]-16)<=4:false);
+  add('Major-split silhouette',f2(res.silMaj),'0.27',Math.abs(res.silMaj-0.27)<=0.07);
+  if(A.o.k1===2)add('Subcluster silhouettes',res.subSil.map(f2).join(' / '),'0.17 / 0.16',res.subSil.every((s,i)=>Math.abs(s-[0.17,0.16][i])<=0.07));
+  const ce=i=>st[i].L[2]+st[i].L[4],g1=[],g2=[];res.maj.forEach((m,i)=>(m===0?g1:g2).push(i));
+  const tce=permT(g1.map(ce),g2.map(ce),r);
+  add('Letters C+E (alpha/theta) richer in major 1',`${f1(mean(g1.map(ce)))} vs ${f1(mean(g2.map(ce)))}, p ${fp(tce.p)}`,'4.0 vs 0.4, p<0.01',tce.diff>0&&tce.p<0.05);
+  const hasExp=rows.every(x=>x.exp);
+  if(hasExp){const isE=i=>rows[i].exp==='Expert',sh=g=>g.filter(isE).length/g.length*100;
+    add('Expert meditations concentrated in major 1',`${sh(g1).toFixed(0)}% vs ${sh(g2).toFixed(0)}%`,'56% vs 17%',sh(g1)>=2*sh(g2)&&sh(g1)>sh(g2));
+    const E=[...Array(n).keys()].filter(isE),O=[...Array(n).keys()].filter(i=>!isE(i));
+    const tl=permT(E.map(i=>st[i].len),O.map(i=>st[i].len),r),tm=permT(E.map(i=>st[i].maj),O.map(i=>st[i].maj),r);
+    add('Experts: longer words',`${f1(mean(E.map(i=>st[i].len)))} vs ${f1(mean(O.map(i=>st[i].len)))}, p ${fp(tl.p)}`,'9.3 vs 7.4, p<0.01',tl.diff>0&&tl.p<0.05);
+    add('Experts: more major letters',`${f1(mean(E.map(i=>st[i].maj)))} vs ${f1(mean(O.map(i=>st[i].maj)))}, p ${fp(tm.p)}`,'6.0 vs 3.6, p<0.01',tm.diff>0&&tm.p<0.05)}
+  else add('Expertise checks','no experience column','',null);
+  if(hasRef){const a6=ari(res.lab,ref),a2=ari(res.maj,ref.map(x=>x<=2?0:1));
+    add('Recovery of reference major split (ARI)',f2(a2),'pass at 0.5 or more',a2>=0.5);
+    add('Recovery of reference 6 clusters (ARI)',f2(a6),'pass at 0.5 or more',a6>=0.5)}
+  else add('Recovery of reference clusters','no cluster column','',null);
+  return out}
+
+function render(A){
+  state=A;const {rows,res,lab}=A,ch=checks(A),app=ch.filter(c=>c.ok!==null),ps=app.filter(c=>c.ok).length;
+  $('score').textContent=`${ps} of ${app.length}`;
+  $('scorenote').textContent={syn:'checks pass on a synthetic corpus',pub:'checks pass on the published words',paste:'checks pass on the edited corpus'}[$('src').value];
+  $('checks').innerHTML=ch.map(c=>`<li><span class="mark ${c.ok===null?'na':c.ok?'pass':'fail'}" aria-label="${c.ok===null?'not applicable':c.ok?'pass':'fail'}">${c.ok===null?'·':c.ok?'✓':'✗'}</span><span><b>${esc(c.name)}</b><br><span>${esc(c.val)}</span>${c.pub?` <span class="small">${/^pass/.test(c.pub)?'':'published '}${esc(c.pub)}</span>`:''}</span></li>`).join('');
+  const K=[...new Set(lab)].sort((a,b)=>a-b);
+  $('leg').innerHTML=K.map(k=>`<span><i style="background:${COL(k)}"></i>${k<100?'Cluster '+(k+1):'Unmatched '+(k-99)} (${lab.filter(v=>v===k).length})</span>`).join('')+
+    '<span>● Standard</span><span>■ Advanced</span><span>▲ Expert</span>';
+  $('runinfo').textContent=`${rows.length} words · ${res.X[0].length} embedding axes keep ${(res.expl*100).toFixed(0)}% of positive variance · ${res.nClust} final clusters`;
+  drawMap();drawHeat();table(A)}
+
+function shape(e,x,y,c){const s=5.5;
+  if(e==='Advanced')return `<rect x="${x-s}" y="${y-s}" width="${2*s}" height="${2*s}" rx="1.5" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`;
+  if(e==='Expert')return `<path d="M${x},${y-s-1.5}L${x+s+1},${y+s}L${x-s-1},${y+s}Z" fill="${c}" stroke="var(--bg)" stroke-width="2" stroke-linejoin="round"/>`;
+  return `<circle cx="${x}" cy="${y}" r="${s}" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`}
+let pts=[];
+function drawMap(){const s=$('map');if(!state)return;const W=s.clientWidth,H=s.clientHeight,X=state.res.X,m=28;
+  const xs=X.map(p=>p[0]),ys=X.map(p=>p[1]||0),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const sx=v=>m+(v-x0)/((x1-x0)||1)*(W-2*m),sy=v=>H-m-(v-y0)/((y1-y0)||1)*(H-2*m);
+  pts=X.map((p,i)=>({x:sx(p[0]),y:sy(p[1]||0),i}));
+  s.innerHTML=`<line x1="${m}" x2="${W-m}" y1="${sy(0)}" y2="${sy(0)}" stroke="var(--rule)"/><line y1="${m}" y2="${H-m}" x1="${sx(0)}" x2="${sx(0)}" stroke="var(--rule)"/>`+
+    `<text x="${W-m}" y="${H-8}" text-anchor="end" font-size="12" fill="var(--mut)">axis 1</text><text x="${m}" y="16" font-size="12" fill="var(--mut)">axis 2</text>`+
+    pts.map(p=>shape(state.rows[p.i].exp,p.x,p.y,COL(state.lab[p.i]))).join('')}
+$('map').addEventListener('pointermove',e=>{if(!state)return;const b=$('map').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+  let best=null,bd=196;for(const p of pts){const d=(p.x-x)**2+(p.y-y)**2;if(d<bd){bd=d;best=p}}
+  const t=$('tip');if(!best){t.style.opacity=0;return}const r=state.rows[best.i],o=state.orig[best.i];
+  t.innerHTML=`<b>${esc(r.id)}</b> · ${esc(r.word)}${o.word!==r.word?` (was ${esc(o.word)})`:''}<br>${esc(r.exp||'experience unknown')} · cluster ${state.lab[best.i]<100?state.lab[best.i]+1:'unmatched'}${r.ref?` · published ${esc(r.ref)}`:''}`;
+  t.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';t.style.top=(e.clientY+14)+'px';t.style.opacity=1});
+$('map').addEventListener('pointerleave',()=>$('tip').style.opacity=0);
+
+function rgb(v){const d=document.createElement('span');d.style.color=v;document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return (c.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(Number)}
+let heatOrder=[];
+function drawHeat(){const c=$('heat');if(!state)return;const W=c.clientWidth,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=W*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+  const {D}=state.res,lab=state.lab,n=D.length;heatOrder=[...Array(n).keys()].sort((a,b)=>lab[a]-lab[b]||state.rows[b].word.length-state.rows[a].word.length);
+  let mx=0;for(const r of D)for(const v of r)mx=Math.max(mx,v);const lo=rgb('var(--bg)'),hi=rgb('var(--acc)'),cs=W/n;
+  heatOrder.forEach((i,a)=>heatOrder.forEach((j,b)=>{const t=Math.sqrt(D[i][j]/(mx||1));g.fillStyle=`rgb(${lo.map((v,k)=>Math.round(v+(hi[k]-v)*t)).join(',')})`;g.fillRect(b*cs,a*cs,cs+0.5,cs+0.5)}));
+  g.strokeStyle=getComputedStyle(document.body).color;g.lineWidth=1.5;let s=0;
+  for(let a=1;a<=n;a++)if(a===n||lab[heatOrder[a]]!==lab[heatOrder[a-1]]){g.strokeRect(s*cs,s*cs,(a-s)*cs,(a-s)*cs);s=a}}
+$('heat').addEventListener('pointermove',e=>{if(!state)return;const b=$('heat').getBoundingClientRect(),n=heatOrder.length,a=Math.floor((e.clientY-b.top)/b.height*n),c=Math.floor((e.clientX-b.left)/b.width*n),t=$('tip');
+  if(a<0||c<0||a>=n||c>=n){t.style.opacity=0;return}const i=heatOrder[a],j=heatOrder[c];
+  t.innerHTML=`${esc(state.rows[i].id)} ${esc(state.rows[i].word)}<br>${esc(state.rows[j].id)} ${esc(state.rows[j].word)}<br>distance ${state.res.D[i][j].toFixed(1)}`;
+  t.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';t.style.top=(e.clientY+14)+'px';t.style.opacity=1});
+$('heat').addEventListener('pointerleave',()=>$('tip').style.opacity=0);
+
+function table(A){const {rows,res,lab}=A,K=[...new Set(lab)].sort((a,b)=>a-b);
+  const grp=k=>lab.map((v,i)=>v===k?i:-1).filter(i=>i>=0),st=res.st,hasExp=rows.every(x=>x.exp);
+  const R=[['Size','n',g=>g.length,0],['Word length','len',g=>mean(g.map(i=>st[i].len)),1],['N major letters','maj',g=>mean(g.map(i=>st[i].maj)),1],['N minor letters','min',g=>mean(g.map(i=>st[i].min)),1],
+    ['% major letters',null,g=>mean(g.map(i=>st[i].pmaj)),0,k=>PUB[k].maj/PUB[k].len*100],['N unique major','uniq',g=>mean(g.map(i=>st[i].uniq)),1]];
+  if(hasExp){R.push(['% expert','pexp',g=>g.filter(i=>rows[i].exp==='Expert').length/g.length*100,0],['% advanced + expert','padv',g=>g.filter(i=>rows[i].exp!=='Standard').length/g.length*100,0])}
+  'ABCDEFGH'.split('').forEach((c,q)=>R.push(['Letter '+c,null,g=>mean(g.map(i=>st[i].L[q])),1,k=>PUB[k].L[q]]));
+  const head='<thead><tr><th>Parameter</th>'+K.map(k=>`<th><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${COL(k)};margin-right:5px"></i>${k<100?'Clust '+(k+1):'Unmatched'}</th>`).join('')+'</tr></thead>';
+  $('ctab').innerHTML=head+'<tbody>'+R.map(([name,key,fn,dp,pf])=>'<tr><td>'+name+'</td>'+K.map(k=>{const v=fn(grp(k)),p=k<6?(pf?pf(k):PUB[k][key]):null;
+    return `<td>${isFinite(v)?v.toFixed(dp):'–'}${p!=null?`<span class="p">${(+p).toFixed(dp)}</span>`:''}</td>`}).join('')+'</tr>').join('')+'</tbody>'}
+
+function go(){const b=$('runb');b.textContent='Running…';document.body.classList.add('busy');
+  setTimeout(()=>{try{const rows=corpus();if(rows.length<8){$('checks').innerHTML='<li><span class="mark fail">✗</span><span>The editor needs at least 8 valid words using letters A to H.</span></li>';return}
+    render(analyse(rows,opts()))}finally{b.textContent='Run analysis';document.body.classList.remove('busy')}},20)}
+
+// sweep
+let sweepData=null;
+function runSweep(){const v=$('sweepvar').value,reps=Math.max(2,Math.min(40,+$('reps').value||8)),base=opts(),rows=corpus();
+  if(rows.length<8)return;base.nInit=Math.min(base.nInit,120);
+  const levels=v==='seed'?[10,30,100,300]:[0,.05,.1,.2,.3,.4,.5];
+  const clean={...base,sub:0,del:0,wnoise:0};if(v==='seed')clean.nInit=1000;
+  const ref=run(perturb(rows,clean,clean.pseed),clean);const jobs=[];levels.forEach(l=>{for(let r=0;r<reps;r++)jobs.push([l,r])});
+  const out=levels.map(l=>({l,a6:[],a2:[],sil:[]}));let j=0;$('sweepb').disabled=true;
+  const step=()=>{const t0=performance.now();while(j<jobs.length&&performance.now()-t0<60){const [l,r]=jobs[j++],o={...base,seed:base.seed+1000*r+17,pseed:base.pseed+31*r+5};
+      if(v==='seed')o.nInit=l;else o[v]=l;const res=run(perturb(rows,o,o.pseed),o),d=out[levels.indexOf(l)];
+      d.a6.push(ari(res.lab,ref.lab));d.a2.push(ari(res.maj,ref.maj));d.sil.push(res.silMaj)}
+    $('sweepnote').textContent=`Running ${j} of ${jobs.length}…`;
+    if(j<jobs.length)setTimeout(step,0);else{sweepData={v,out,reps};drawSweep();$('sweepb').disabled=false;
+      const lab={sub:'substitution rate',del:'deletion rate',wnoise:'weight noise',seed:'k-means restarts'}[v];
+      const half=out.find(d=>mean(d.a6)<0.5);
+      $('sweepnote').textContent=`${reps} repeats per level, up to ${base.nInit} restarts each (reference run: ${clean.nInit}). `+(v==='seed'?'Low agreement at few restarts means the k-means result depends on the seed.':half?`Agreement on the six clusters falls below 0.5 at a ${lab} of ${(half.l*100).toFixed(0)}%.`:`Agreement on the six clusters stays at or above 0.5 across the range.`)}};
+  step()}
+function drawSweep(){if(!sweepData)return;const {v,out}=sweepData,pct=v!=='seed';
+  const ser=[['a6','Six final clusters','var(--c1)'],['a2','Major split','var(--c2)']];
+  $('sweepleg').innerHTML=ser.map(s=>`<span><i style="background:${s[2]}"></i>${s[1]}</span>`).join('')+'<span>shaded band: min to max over repeats</span>';
+  const plot=(svg,keys,yl,y0,y1,refline)=>{const W=svg.clientWidth,H=svg.clientHeight,ml=40,mr=pct?14:20,mt=26,mb=30,n=out.length;
+    const sx=i=>ml+i/(n-1)*(W-ml-mr),sy=y=>mt+(1-(y-y0)/(y1-y0))*(H-mt-mb);let h='';
+    for(let t=0;t<=4;t++){const y=y0+(y1-y0)*t/4;h+=`<line x1="${ml}" x2="${W-mr}" y1="${sy(y)}" y2="${sy(y)}" stroke="var(--rule)"/><text x="${ml-6}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${y.toFixed(1)}</text>`}
+    out.forEach((d,i)=>{if(W>420||i%2===0)h+=`<text x="${sx(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="var(--mut)">${pct?(d.l*100).toFixed(0)+'%':d.l}</text>`});
+    h+=`<text x="${ml}" y="${H-0}" font-size="11" fill="var(--mut)"></text>`;
+    if(refline!=null)h+=`<line x1="${ml}" x2="${W-mr}" y1="${sy(refline)}" y2="${sy(refline)}" stroke="var(--ink)" stroke-dasharray="4 4"/><text x="${W-mr}" y="${sy(refline)-5}" text-anchor="end" font-size="11" fill="var(--ink)">published 0.27</text>`;
+    for(const [k,,c] of keys){const mn=out.map(d=>Math.min(...d[k])),mx=out.map(d=>Math.max(...d[k])),me=out.map(d=>mean(d[k])),cl=y=>Math.max(y0,Math.min(y1,y));
+      h+=`<path d="M${out.map((_,i)=>sx(i)+','+sy(cl(mx[i]))).join('L')}L${out.map((_,i)=>sx(n-1-i)+','+sy(cl(mn[n-1-i]))).join('L')}Z" fill="${c}" opacity=".15"/>`;
+      h+=`<path d="M${me.map((y,i)=>sx(i)+','+sy(cl(y))).join('L')}" fill="none" stroke="${c}" stroke-width="2"/>`+me.map((y,i)=>`<circle cx="${sx(i)}" cy="${sy(cl(y))}" r="4" fill="${c}" stroke="var(--bg)" stroke-width="2"><title>${pct?(out[i].l*100).toFixed(0)+'%':out[i].l+' restarts'}: mean ${y.toFixed(2)}</title></circle>`).join('')}
+    h+=`<text x="${ml}" y="10" font-size="11" fill="var(--mut)">${yl}</text>`;svg.innerHTML=h};
+  plot($('sweep'),ser,'agreement with unperturbed run (ARI)',-0.2,1,null);
+  plot($('sweep2'),[['sil','silhouette','var(--acc)']],'major-split silhouette',-0.1,0.6,0.27)}
+
+for(const id of ['sub','del','wnoise'])$(id).addEventListener('input',()=>{$(id+'v').textContent=Math.round($(id).value*100)+'%'});
+$('runb').addEventListener('click',go);$('sweepb').addEventListener('click',runSweep);
+$('loadpub').addEventListener('click',()=>{$('corpus').value='# id, word, experience, published cluster\n'+SUPP4});
+$('loadsyn').addEventListener('click',()=>{$('corpus').value=toText(synth(+$('dseed').value||42))});
+$('copyb').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('corpus').value);$('copymsg').textContent='Copied.'}catch(e){$('copymsg').textContent='Copy was blocked; select the text and copy it by hand.'}});
+$('corpus').addEventListener('input',()=>{$('src').value='paste'});
+const ro=new ResizeObserver(()=>{drawMap();drawHeat();drawSweep()});ro.observe($('mapfig'));ro.observe($('sweepfig'));ro.observe($('heat'));
+$('corpus').value='# id, word, experience, published cluster\n'+SUPP4;go();
+}
+</script></body></html>

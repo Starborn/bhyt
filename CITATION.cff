@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, together with the original study."
+title: "BHYT replication lab"
+type: software
+authors:
+  - name: "Epistemic Systems Lab, Ronin Institute for Independent Scholarship"
+date-released: 2026-12-02
+license: MIT
+references:
+  - type: article
+    title: "EEG evidence for reproducible neural states during Buddhist Highest Yoga Tantra meditation"
+    authors:
+      - family-names: Mikhaylets
+        given-names: E. V.
+      - family-names: Razorenova
+        given-names: A. M.
+      - family-names: Chernyshev
+        given-names: V. L.
+      - family-names: Norbu
+        given-names: N.
+      - family-names: Sangpo
+        given-names: L.
+      - family-names: Zhironkina
+        given-names: Y. S.
+      - family-names: Kaplan
+        given-names: A. Y.
+    journal: "Scientific Reports"
+    volume: 16
+    start: 23560
+    year: 2026
+    doi: 10.1038/s41598-026-45893-4
